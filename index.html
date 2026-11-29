@@ -240,6 +240,7 @@ const K='①②③④';
 const oh=(q,i)=>q.oimg&&q.oimg[i]?`<img class="oimg sm" src="${q.oimg[i]}" alt="選項${K[i]}">`:fmt(q.opts[i]);
 const ask=(msg)=>new Promise(res=>{const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="mbox"><div>${esc(msg)}</div><div class="row"><button class="btn" data-a="0">取消</button><button class="btn pri" data-a="1">確定</button></div></div>`;document.body.appendChild(m);m.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{m.remove();res(b.dataset.a=='1')})});
 const toast=(msg)=>{const m=document.createElement('div');m.className='toast';m.textContent=msg;document.body.appendChild(m);setTimeout(()=>m.remove(),2200)};
+const exf=(q,order)=>fmt(q.ex.replace(/[①②③④]/g,c=>K[order.indexOf(K.indexOf(c))]));
 const flash=()=>{const m=document.createElement('div');m.className='flash';m.textContent='✔ 答對';document.body.appendChild(m);setTimeout(()=>m.remove(),700)};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 let cfg={secs:[...SECK],rg:{},mode:'seq',n:50,shuf:false,auto:false};
@@ -270,7 +271,7 @@ const pool=()=>ALL.filter(inR);
 const wrongs=()=>ALL.filter(q=>st(q).wb);
 
 function home(){
-  app.className='wrap is-home';S=null;dock.classList.add('hide');
+  app.className='wrap is-home';S=null;if(store.sess){store.sess=null;save()}dock.classList.add('hide');
   const wb=wrongs().filter(inR).length;
   const secCard=k=>{const s=SEC[k],qs=ALL.filter(q=>q.sec==k),r=cfg.rg[k],qr=r?qs.filter(q=>q.n>=r[0]&&q.n<=r[1]):qs,d=qr.filter(q=>st(q).c+st(q).w>0).length,w=qr.filter(q=>st(q).wb).length;
     const on=cfg.secs.includes(k);
@@ -318,7 +319,7 @@ function home(){
   </div>
   <button class="go" id="go">開始 · ${cfg.mode=='wrong'?wrongs().filter(inR).length:cfg.mode=='exam'?Math.min(cfg.n,n):n} 題</button>
   </div></div>
-  <div class="foot">版本 2.12 · 作答紀錄僅儲存於本裝置的瀏覽器中。<br><button class="link" id="reset">清除作答紀錄</button></div>`;
+  <div class="foot">版本 3.0 · 作答紀錄僅儲存於本裝置的瀏覽器中。<br><button class="link" id="reset">清除作答紀錄</button></div>`;
   app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;cfg.secs=cfg.secs.includes(k)?cfg.secs.filter(x=>x!=k):[...cfg.secs,k].sort();if(!cfg.secs.length){cfg.secs=[k];toast('請至少選擇一個工作項目')}persist();home()});
   paintM();
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;persist();home()});
@@ -349,11 +350,12 @@ function start(){
   else if(cfg.mode=='seq') qs=pool();
   else if(cfg.mode=='random') qs=shuffle(pool());
   else qs=shuffle(pool()).slice(0,cfg.n);
-  S={mode:cfg.mode,qs:qs.map(q=>({q,order:(cfg.shuf&&!q.oimg)?shuffle([0,1,2,3]):[0,1,2,3],pick:null})),i:0};
+  S={mode:cfg.mode,qs:qs.map(q=>({q,order:cfg.shuf?shuffle([0,1,2,3]):[0,1,2,3],pick:null})),i:0};
   show();
 }
 
 function show(){
+  saveSess();
   app.className='wrap is-q';
   clearTimeout(S.timer);S.timer=null;
   const it=S.qs[S.i], q=it.q, s=SEC[q.sec], exam=S.mode=='exam';
@@ -371,8 +373,8 @@ function show(){
     <div class="opts">${it.order.map((oi,pos)=>{
       let c='';if(reveal){if(oi===q.ans-1)c='ok';else if(oi===it.pick)c='bad'}else if(exam&&oi===it.pick)c='pick';
       return `<button class="opt ${c}" data-o="${oi}" ${reveal?'disabled':''}><span class="k">${pos+1}</span>${q.oimg&&q.oimg[oi]?`<img class="oimg" src="${q.oimg[oi]}" alt="選項${pos+1}">`:`<span>${fmt(q.opts[oi])}</span>`}</button>`}).join('')}</div>
-    ${reveal?`<div class="fb ${it.pick===q.ans-1?'ok':'bad'}">${it.pick===q.ans-1?'✔ 答對':'✘ 答錯，正確答案為選項 '+(it.order.indexOf(q.ans-1)+1)+'，本題已加入錯題本'}</div>${q.ex?`<div class="ex"><b>詳解</b>${fmt(q.ex)}</div>`:''}`:''}
-    ${exam&&!answered?`<div class="hint">模擬測驗於交卷後統一公布答案。</div>`:''}
+    ${reveal?`<div class="fb ${it.pick===q.ans-1?'ok':'bad'}">${it.pick===q.ans-1?'✔ 答對':'✘ 答錯，正確答案為選項 '+(it.order.indexOf(q.ans-1)+1)+'，本題已加入錯題本'}</div>${q.ex?`<div class="ex"><b>詳解</b>${exf(q,it.order)}</div>`:''}`:''}
+    ${exam&&!answered?`<div class="hint">模擬測驗於交卷後統一公布答案，全部作答完成即可交卷。</div>`:''}
   </article>
   <div class="hint kbd">鍵盤操作：1–4 作答，Enter 下一題，← 上一題</div>`;
   $('#back').onclick=async()=>{if(S.mode!='exam'||await ask('離開將放棄本次測驗，確定離開？'))home()};
@@ -380,12 +382,10 @@ function show(){
   const at=$('#autoT');if(at)at.onclick=()=>{cfg.auto=!cfg.auto;persist();if(!cfg.auto)clearTimeout(S.timer);at.classList.toggle('on',cfg.auto);at.textContent='自動下一題：'+(cfg.auto?'開':'關');at.setAttribute('aria-pressed',cfg.auto)};
   dock.classList.remove('hide');
   dockIn.innerHTML=`<button class="btn" id="prev" ${S.i?'':'disabled'}>上一題</button>
-   ${exam?`<button class="btn" id="fin">交卷</button>`:''}
-   <button class="btn pri" id="next" ${(!exam&&!answered)?'disabled':''}>${last?(exam?'交卷':S.mode=='wrong'?'完成':'查看結果'):'下一題 →'}</button>`;
+   <button class="btn pri" id="next" ${!answered?'disabled':''}>${last?(exam?'交卷':S.mode=='wrong'?'完成':'查看結果'):'下一題 →'}</button>`;
   $('#prev').onclick=()=>{S.i--;show()};
-  const submit=async()=>{const left=S.qs.filter(x=>x.pick===null).length;if(!left||await ask(`尚有 ${left} 題未作答，確定交卷？`))finish()};
+  const submit=()=>{if(S.qs.every(x=>x.pick!==null))finish()};
   $('#next').onclick=()=>{if(last){exam?submit():finish()}else{S.i++;show()}};
-  if(exam)$('#fin').onclick=submit;
   window.scrollTo(0,0);
 }
 
@@ -403,9 +403,10 @@ function pick(oi){
   const f=document.querySelector('.ex')||document.querySelector('.fb');if(f)f.scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'});
 }
 function finish(){
-  if(S.mode=='wrong'){const left=wrongs().filter(inR).length;home();toast(left?`錯題練習完成，目前範圍尚有 ${left} 題錯題`:'目前範圍的錯題已全部清除');return}
+  if(S.mode=='wrong'){store.sess=null;save();const left=wrongs().filter(inR).length;home();toast(left?`錯題練習完成，目前範圍尚有 ${left} 題錯題`:'目前範圍的錯題已全部清除');return}
   app.className='wrap is-q';
-  if(S.mode=='exam')S.qs.forEach(it=>record(it.q,it.pick===it.q.ans-1));
+  if(S.mode=='exam'&&!S.done)S.qs.forEach(it=>record(it.q,it.pick===it.q.ans-1));
+  S.done=true;saveSess();
   const n=S.qs.length, r=S.qs.filter(x=>x.pick===x.q.ans-1).length, score=Math.round(r/n*100);
   const miss=S.qs.filter(x=>x.pick!==x.q.ans-1);
   const secs=[...new Set(S.qs.map(x=>x.q.sec))].sort();
@@ -425,7 +426,7 @@ function finish(){
     <div class="q">${fmt(q.stem)}</div>
     ${q.img?`<div class="fig" style="margin:8px 0"><img src="${q.img}" alt=""></div>`:''}
     <div class="a mine">你的答案：${it.pick===null?'未作答':oh(q,it.pick)}</div>
-    <div class="a right">正確答案：${oh(q,q.ans-1)}</div>${q.ex?`<div class="ex"><b>詳解</b>${fmt(q.ex)}</div>`:''}</div>`}).join('')}`:`<p class="lead" style="text-align:center;margin-top:16px">全部答對，本輪無錯題。</p>`}`;
+    <div class="a right">正確答案：${oh(q,q.ans-1)}</div>${q.ex?`<div class="ex"><b>詳解</b>${exf(q,it.order)}</div>`:''}</div>`}).join('')}`:`<p class="lead" style="text-align:center;margin-top:16px">全部答對，本輪無錯題。</p>`}`;
   $('#back').onclick=home;$('#again').onclick=start;
   if(miss.length)$('#redo').onclick=()=>{S={mode:S.mode=='exam'?'random':S.mode,qs:shuffle(miss).map(it=>({q:it.q,order:it.order,pick:null})),i:0};show()};
   window.scrollTo(0,0);
@@ -439,7 +440,12 @@ document.addEventListener('keydown',e=>{
   else if(e.key=='Enter'||e.key=='ArrowRight'){const n=$('#next');if(n&&!n.disabled)n.click()}
   else if(e.key=='ArrowLeft'){const p=$('#prev');if(p&&!p.disabled)p.click()}
 });
-home();
+function saveSess(){if(!S)return;store.sess={mode:S.mode,i:S.i,done:!!S.done,qs:S.qs.map(x=>[x.q.id,x.order,x.pick])};save()}
+{const ss=store.sess,byId={};ALL.forEach(q=>byId[q.id]=q);
+ if(ss&&ss.qs&&ss.qs.length&&ss.qs.every(x=>byId[x[0]])){
+  S={mode:ss.mode,i:Math.min(ss.i||0,ss.qs.length-1),done:ss.done,qs:ss.qs.map(x=>({q:byId[x[0]],order:x[1],pick:x[2]}))};
+  if(S.done)finish();else show();
+ } else home();}
 }
 </script>
 </body>
