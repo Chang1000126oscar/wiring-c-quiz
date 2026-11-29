@@ -58,8 +58,8 @@ h2{font-size:19px;margin:28px 2px 4px;font-weight:700}
 
 /* 銘板（工作項目） */
 .secs{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-@media(min-width:700px){.secs{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
-.sec{border-radius:16px;border:2px solid var(--line);background:var(--card)}
+@media(min-width:700px){.secs{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}}
+.sec{border-radius:16px;border:2px solid var(--line);background:var(--card);display:flex;flex-direction:column}
 .secHit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;text-align:left;width:100%;padding:14px;border:0;background:none;cursor:pointer;border-radius:14px}
 .rng{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0 14px 12px 66px;font-size:14px;color:var(--mut)}
 .rng input{width:58px;min-height:40px;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:4px 8px;background:var(--bg);color:var(--ink);text-align:center}
@@ -314,7 +314,7 @@ function home(){
   </div>
   <button class="go" id="go">開始 · ${cfg.mode=='wrong'?wrongs().filter(inR).length:cfg.mode=='exam'?Math.min(cfg.n,n):n} 題</button>
   </div></div>
-  <div class="foot">版本 2.8 · 作答紀錄僅儲存於本裝置的瀏覽器中。<br><button class="link" id="reset">清除作答紀錄</button></div>`;
+  <div class="foot">版本 2.9 · 作答紀錄僅儲存於本裝置的瀏覽器中。<br><button class="link" id="reset">清除作答紀錄</button></div>`;
   app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;cfg.secs=cfg.secs.includes(k)?cfg.secs.filter(x=>x!=k):[...cfg.secs,k].sort();if(!cfg.secs.length){cfg.secs=[k];toast('請至少選擇一個工作項目')}persist();home()});
   paintM();
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;persist();home()});
