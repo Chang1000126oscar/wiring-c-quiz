@@ -67,6 +67,9 @@ h2{font-size:19px;margin:28px 2px 4px;font-weight:700}
 .rng .full{border:0;background:none;color:var(--c);font-weight:700;cursor:pointer;padding:6px}
 .rng.cust{color:var(--ink)}
 .rng.off{opacity:.4}
+.rsum{display:inline-flex;align-items:center;gap:6px;height:30px}
+.rsum .full{padding:0 6px;height:30px;line-height:30px}
+@media(min-width:700px){.rsum{flex-basis:100%}}
 .rng.off input{cursor:not-allowed}
 .rng.cust b{color:var(--c)}
 .prs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
@@ -275,7 +278,7 @@ function home(){
       <span class="nm"><b>${s.name}</b>
         <span class="prog"><span class="tr"><i data-pb="${k}" style="width:${d/qr.length*100}%"></i></span><span class="num" data-pt="${k}">${d}/${qr.length}</span><span data-pw="${k}">${w?`· 錯 ${w}`:''}</span></span></span>
       <span class="ck">${on?'✓':''}</span></button>
-      ${`<div class="rng ${r?'cust':''} ${on?'':'off'}">題號 <input type="number" inputmode="numeric" min="1" max="${qs.length}" value="${r?r[0]:1}" data-ra="${k}" aria-label="起始題號" ${on?'':'disabled'}> – <input type="number" inputmode="numeric" min="1" max="${qs.length}" value="${r?r[1]:qs.length}" data-rb="${k}" aria-label="結束題號" ${on?'':'disabled'}> <span data-rs="${k}">${r?`共 <b>${r[1]-r[0]+1}</b> 題`:`全 ${qs.length} 題`}</span><button class="full ${r?'':'hide'}" data-full="${k}" ${on?'':'disabled'}>重設</button></div>`}</div>`};
+      ${`<div class="rng ${r?'cust':''} ${on?'':'off'}">題號 <input type="number" inputmode="numeric" min="1" max="${qs.length}" value="${r?r[0]:1}" data-ra="${k}" aria-label="起始題號" ${on?'':'disabled'}> – <input type="number" inputmode="numeric" min="1" max="${qs.length}" value="${r?r[1]:qs.length}" data-rb="${k}" aria-label="結束題號" ${on?'':'disabled'}> <span class="rsum"><span data-rs="${k}">${r?`共 <b>${r[1]-r[0]+1}</b> 題`:`全 ${qs.length} 題`}</span><button class="full ${r?'':'hide'}" data-full="${k}" ${on?'':'disabled'}>重設</button></span></div>`}</div>`};
   const n=pool().length;
   app.innerHTML=`
   <section class="panel">
@@ -314,7 +317,7 @@ function home(){
   </div>
   <button class="go" id="go">開始 · ${cfg.mode=='wrong'?wrongs().filter(inR).length:cfg.mode=='exam'?Math.min(cfg.n,n):n} 題</button>
   </div></div>
-  <div class="foot">版本 2.9 · 作答紀錄僅儲存於本裝置的瀏覽器中。<br><button class="link" id="reset">清除作答紀錄</button></div>`;
+  <div class="foot">版本 2.10 · 作答紀錄僅儲存於本裝置的瀏覽器中。<br><button class="link" id="reset">清除作答紀錄</button></div>`;
   app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;cfg.secs=cfg.secs.includes(k)?cfg.secs.filter(x=>x!=k):[...cfg.secs,k].sort();if(!cfg.secs.length){cfg.secs=[k];toast('請至少選擇一個工作項目')}persist();home()});
   paintM();
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.m;persist();home()});
